@@ -113,6 +113,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var addProfileButton: MaterialButton
 
     // Effects views
+    private lateinit var effectsBgWarningBanner: View
+    private lateinit var openBgSettingsButton: MaterialButton
+    private lateinit var effectsControlCard: View
     private lateinit var effectSpeedSlider: BrightnessSliderView
     private lateinit var effectSpeedText: TextView
     private lateinit var effectBrightnessSlider: BrightnessSliderView
@@ -128,6 +131,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var scanButton: MaterialButton
     private lateinit var testFlashButton: MaterialButton
     private lateinit var readSysfsButton: MaterialButton
+    private lateinit var backgroundServiceSwitch: MaterialSwitch
     private lateinit var autoSwitch: MaterialSwitch
     private lateinit var liveSyncSwitch: MaterialSwitch
     private lateinit var reconnectFlashSwitch: MaterialSwitch
@@ -140,10 +144,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var importProfilesButton: MaterialButton
     private lateinit var clearLogButton: MaterialButton
     private lateinit var logText: TextView
+    private lateinit var resetDefaultsButton: MaterialButton
     private lateinit var aboutText: TextView
 
-    // State
+    // State — keep lossless float HSV so dimming to 1% and raising back never shifts the color!
     private var current = Rgb(1, 1, 80)
+    private var baseHue = 240f
+    private var baseSat = 1f
+    private var brightnessPct = 31
     private var currentTab = R.id.nav_studio
     private var detectedControllers: List<ControllerInfo> = emptyList()
     private var activeBasePath: String? = null
@@ -158,7 +166,7 @@ class MainActivity : AppCompatActivity() {
 
     private val effectPreviewRunnable = object : Runnable {
         override fun run() {
-            if (currentTab == R.id.nav_effects || prefs.effectRunning) {
+            if (prefs.backgroundServiceEnabled && (currentTab == R.id.nav_effects || prefs.effectRunning)) {
                 val previewEffect = prefs.activeEffect
                 if (previewEffect != LedEffect.STATIC) {
                     val frame = LedEffectEngine.computeFrame(
@@ -183,7 +191,9 @@ class MainActivity : AppCompatActivity() {
     private val batteryPollRunnable = object : Runnable {
         override fun run() {
             // Skip manual polling when the monitor service is actively broadcasting updates.
-            val serviceFresh = prefs.autoApply && (System.currentTimeMillis() - lastServiceBroadcastMs) < 3500L
+            val serviceFresh = prefs.backgroundServiceEnabled &&
+                prefs.autoApply &&
+                (System.currentTimeMillis() - lastServiceBroadcastMs) < 3500L
             if (!serviceFresh) {
                 worker.execute {
                     val rootOk = RootShell.hasRoot()
@@ -219,7 +229,14 @@ class MainActivity : AppCompatActivity() {
             if (!status.isNullOrBlank()) headerStatusText.text = status
             updateStatusDot(connected = connected, rootOk = hasRoot)
             updateBatteryUi(battery)
-            updateEffectControlsUi()
+            if (backgroundServiceSwitch.isChecked != prefs.backgroundServiceEnabled) {
+                updatingUi = true
+                backgroundServiceSwitch.isChecked = prefs.backgroundServiceEnabled
+                updatingUi = false
+                applyBackgroundServiceUiState()
+            } else {
+                updateEffectControlsUi()
+            }
         }
     }
 
@@ -234,6 +251,9 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         setupInsets()
 
+        baseHue = prefs.getBaseHue()
+        baseSat = prefs.getBaseSat()
+        brightnessPct = prefs.getBrightnessPct()
         current = prefs.getColor()
         setupHeader()
         setupBottomNav()
@@ -245,9 +265,8 @@ class MainActivity : AppCompatActivity() {
         // Initialize visual state cleanly without triggering feedback loops
         syncAllStudioControls(current, fromBrightness = false)
         updateLiveSyncButtonUi()
-        updateEffectControlsUi()
+        applyBackgroundServiceUiState()
         refreshPresetsTab()
-        rebuildEffectsGrid()
         refreshLogView()
         refreshDiagnosticsText()
 
@@ -258,7 +277,7 @@ class MainActivity : AppCompatActivity() {
         }
         aboutText.text = getString(R.string.about_line, versionName)
 
-        if (prefs.autoApply || prefs.effectRunning) {
+        if (prefs.backgroundServiceEnabled && (prefs.autoApply || prefs.effectRunning)) {
             startMonitorService()
         }
         requestRequiredPermissions()
@@ -364,6 +383,9 @@ class MainActivity : AppCompatActivity() {
         builtinPresetsContainer = findViewById(R.id.builtinPresetsContainer)
         addProfileButton = findViewById(R.id.addProfileButton)
 
+        effectsBgWarningBanner = findViewById(R.id.effectsBgWarningBanner)
+        openBgSettingsButton = findViewById(R.id.openBgSettingsButton)
+        effectsControlCard = findViewById(R.id.effectsControlCard)
         effectSpeedSlider = findViewById(R.id.effectSpeedSlider)
         effectSpeedText = findViewById(R.id.effectSpeedText)
         effectBrightnessSlider = findViewById(R.id.effectBrightnessSlider)
@@ -378,6 +400,7 @@ class MainActivity : AppCompatActivity() {
         scanButton = findViewById(R.id.scanButton)
         testFlashButton = findViewById(R.id.testFlashButton)
         readSysfsButton = findViewById(R.id.readSysfsButton)
+        backgroundServiceSwitch = findViewById(R.id.backgroundServiceSwitch)
         autoSwitch = findViewById(R.id.autoSwitch)
         liveSyncSwitch = findViewById(R.id.liveSyncSwitch)
         reconnectFlashSwitch = findViewById(R.id.reconnectFlashSwitch)
@@ -390,6 +413,7 @@ class MainActivity : AppCompatActivity() {
         importProfilesButton = findViewById(R.id.importProfilesButton)
         clearLogButton = findViewById(R.id.clearLogButton)
         logText = findViewById(R.id.logText)
+        resetDefaultsButton = findViewById(R.id.resetDefaultsButton)
         aboutText = findViewById(R.id.aboutText)
     }
 
@@ -468,17 +492,21 @@ class MainActivity : AppCompatActivity() {
             rgbPanel.visibility = if (checkedId == R.id.btnModeRgb) View.VISIBLE else View.GONE
         }
 
-        colorPicker.setOnColorChangedListener { rgb ->
-            if (updatingUi) return@setOnColorChangedListener
-            onUserPickedColor(rgb, source = "hsv")
+        colorPicker.setOnHsvChangedListener { h, s, v ->
+            if (updatingUi) return@setOnHsvChangedListener
+            baseHue = h
+            baseSat = s
+            brightnessPct = (v * 100f).roundToInt().coerceIn(1, 100)
+            val rgb = Rgb.fromHsv(baseHue, baseSat, brightnessPct / 100f, minVal = 1)
+            onUserPickedColor(rgb, source = "hsv", updateHsvFromRgb = false)
         }
 
-        colorWheel.setOnColorChangedListener { rgb ->
-            if (updatingUi) return@setOnColorChangedListener
-            val currentBrightness = brightnessSlider.getValue()
-            val hsv = rgb.toHsv()
-            val adjusted = Rgb.fromHsv(hsv[0], hsv[1], (currentBrightness / 100f).coerceIn(0.05f, 1f))
-            onUserPickedColor(adjusted, source = "wheel")
+        colorWheel.setOnHsvChangedListener { h, s ->
+            if (updatingUi) return@setOnHsvChangedListener
+            baseHue = h
+            baseSat = s
+            val rgb = Rgb.fromHsv(baseHue, baseSat, brightnessPct / 100f, minVal = 1)
+            onUserPickedColor(rgb, source = "wheel", updateHsvFromRgb = false)
         }
 
         // Precision RGB gradient sliders
@@ -489,7 +517,7 @@ class MainActivity : AppCompatActivity() {
         val onChannelSlide = {
             if (!updatingUi) {
                 val rgb = Rgb(redSlider.getValue(), greenSlider.getValue(), blueSlider.getValue())
-                onUserPickedColor(rgb, source = "rgbSlider")
+                onUserPickedColor(rgb, source = "rgbSlider", updateHsvFromRgb = true)
             }
         }
         redSlider.setOnValueChangedListener { onChannelSlide() }
@@ -513,7 +541,7 @@ class MainActivity : AppCompatActivity() {
             if (parsed == null) {
                 toast(getString(R.string.invalid_hex))
             } else {
-                onUserPickedColor(parsed, source = "hex")
+                onUserPickedColor(parsed, source = "hex", updateHsvFromRgb = true)
                 hapticTick(it)
             }
         }
@@ -524,14 +552,14 @@ class MainActivity : AppCompatActivity() {
             } else false
         }
 
-        // Master HSV brightness percentage slider (1..100%)
+        // Master lossless HSV brightness percentage slider (1..100%)
+        // Keeps baseHue & baseSat untouched so lowering to 1% and raising back restores the exact color!
         brightnessSlider.configure(1, 100, Color.rgb(14, 17, 26), Color.rgb(79, 142, 255))
         brightnessSlider.setOnValueChangedListener { percent ->
             if (updatingUi) return@setOnValueChangedListener
-            val hsv = current.toHsv()
-            // Keep saturation & hue intact while adjusting brightness smoothly.
-            val next = Rgb.fromHsv(hsv[0], hsv[1], (percent / 100f).coerceIn(0.01f, 1f))
-            onUserPickedColor(next, source = "brightness", forcedPercent = percent)
+            brightnessPct = percent.coerceIn(1, 100)
+            val next = Rgb.fromHsv(baseHue, baseSat, brightnessPct / 100f, minVal = 1)
+            onUserPickedColor(next, source = "brightness", updateHsvFromRgb = false)
         }
         brightnessLeftButton.setOnClickListener { brightnessSlider.changeBy(-5) }
         brightnessRightButton.setOnClickListener { brightnessSlider.changeBy(5) }
@@ -544,6 +572,7 @@ class MainActivity : AppCompatActivity() {
                 prefs.effectRunning = false
                 notifyServiceModeChanged()
                 updateEffectControlsUi()
+                rebuildEffectsGrid()
             }
             applyCurrentColor(recordRecent = true)
         }
@@ -557,12 +586,17 @@ class MainActivity : AppCompatActivity() {
 
         dimButton.setOnClickListener {
             hapticTick(it)
+            // Keep baseHue & baseSat intact so sliding brightness up restores the exact original color.
+            brightnessPct = 1
             val dim = Rgb(1, 1, 1)
-            onUserPickedColor(dim, source = "dim")
+            current = dim
+            prefs.setExactHsv(baseHue, baseSat, brightnessPct, dim)
+            syncAllStudioControls(dim, fromBrightness = false, skipSource = "")
             if (prefs.effectRunning) {
                 prefs.effectRunning = false
                 notifyServiceModeChanged()
                 updateEffectControlsUi()
+                rebuildEffectsGrid()
             }
             applyCurrentColor(recordRecent = false)
         }
@@ -577,14 +611,21 @@ class MainActivity : AppCompatActivity() {
         val r = redInput.text.toString().trim().toIntOrNull()?.coerceIn(1, 255) ?: current.r
         val g = greenInput.text.toString().trim().toIntOrNull()?.coerceIn(1, 255) ?: current.g
         val b = blueInput.text.toString().trim().toIntOrNull()?.coerceIn(1, 255) ?: current.b
-        onUserPickedColor(Rgb(r, g, b), source = "rgbInput")
+        onUserPickedColor(Rgb(r, g, b), source = "rgbInput", updateHsvFromRgb = true)
     }
 
-    private fun onUserPickedColor(rgb: Rgb, source: String, forcedPercent: Int? = null) {
+    private fun onUserPickedColor(rgb: Rgb, source: String, updateHsvFromRgb: Boolean = true) {
         val safe = rgb.clamped(1)
+        if (updateHsvFromRgb) {
+            val hsv = safe.toHsv()
+            // Preserve previous hue/sat only if the RGB is completely achromatic black/near-black? No, explicit RGB picks should set exact HSV.
+            baseHue = hsv[0]
+            baseSat = hsv[1]
+            brightnessPct = (hsv[2] * 100f).roundToInt().coerceIn(1, 100)
+        }
         current = safe
-        prefs.setColor(safe)
-        syncAllStudioControls(safe, fromBrightness = (source == "brightness"), forcedPercent = forcedPercent, skipSource = source)
+        prefs.setExactHsv(baseHue, baseSat, brightnessPct, safe)
+        syncAllStudioControls(safe, fromBrightness = (source == "brightness"), skipSource = source)
         if (prefs.liveSync && !prefs.effectRunning) {
             scheduleLiveSync(safe)
         }
@@ -593,15 +634,15 @@ class MainActivity : AppCompatActivity() {
     private fun syncAllStudioControls(
         rgb: Rgb,
         fromBrightness: Boolean = false,
-        forcedPercent: Int? = null,
         skipSource: String = ""
     ) {
         updatingUi = true
-        val hsv = rgb.toHsv()
-        val pct = forcedPercent ?: (hsv[2] * 100f).roundToInt().coerceIn(1, 100)
+        val pct = brightnessPct.coerceIn(1, 100)
 
-        if (skipSource != "hsv") colorPicker.setRgb(rgb.r, rgb.g, rgb.b, notify = false)
-        if (skipSource != "wheel") colorWheel.setRgb(rgb.r, rgb.g, rgb.b)
+        // Always sync HSV Pad & Wheel using lossless baseHue/baseSat (never quantized RGB!)
+        if (skipSource != "hsv") colorPicker.setHsv(baseHue, baseSat, pct / 100f, notify = false)
+        if (skipSource != "wheel") colorWheel.setHsv(baseHue, baseSat)
+
         if (skipSource != "rgbSlider") {
             redSlider.setValue(rgb.r)
             greenSlider.setValue(rgb.g)
@@ -616,14 +657,14 @@ class MainActivity : AppCompatActivity() {
             hexInput.setText(rgb.toHex())
         }
 
-        // Dynamic brightness track showing full-value version of current hue/saturation
-        val brightEnd = Rgb.fromHsv(hsv[0], hsv[1], 1f).toColorInt()
+        // Dynamic brightness track showing full-value version of lossless baseHue/baseSat
+        val brightEnd = Rgb.fromHsv(baseHue, baseSat, 1f).toColorInt()
         brightnessSlider.setTrackColors(Color.rgb(16, 20, 30), brightEnd)
         if (!fromBrightness) brightnessSlider.setValue(pct)
         brightnessValueText.text = "$pct%"
 
         // Update hero controller & accent button colors
-        if (!prefs.effectRunning || currentTab == R.id.nav_studio) {
+        if (!prefs.effectRunning || currentTab == R.id.nav_studio || !prefs.backgroundServiceEnabled) {
             controllerPreview.setLedColor(rgb)
             updateReadoutOnly(rgb)
         }
@@ -942,14 +983,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectAndApplyPreset(rgb: Rgb) {
-        current = rgb.clamped(1)
-        prefs.setColor(current)
+        val safe = rgb.clamped(1)
+        val hsv = safe.toHsv()
+        baseHue = hsv[0]
+        baseSat = hsv[1]
+        brightnessPct = (hsv[2] * 100f).roundToInt().coerceIn(1, 100)
+        current = safe
+        prefs.setExactHsv(baseHue, baseSat, brightnessPct, safe)
         syncAllStudioControls(current, fromBrightness = false)
         controllerPreview.triggerPulse()
         if (prefs.effectRunning) {
             prefs.effectRunning = false
             notifyServiceModeChanged()
             updateEffectControlsUi()
+            rebuildEffectsGrid()
         }
         applyCurrentColor(recordRecent = true)
         if (currentTab == R.id.nav_presets) refreshPresetsTab()
@@ -1015,6 +1062,17 @@ class MainActivity : AppCompatActivity() {
     // ==================== EFFECTS TAB ====================
 
     private fun setupEffectsTab() {
+        openBgSettingsButton.setOnClickListener {
+            hapticTick(it)
+            bottomNav.selectedItemId = R.id.nav_system
+            mainScroll.post {
+                val targetY = (backgroundServiceSwitch.parent as? View)?.let { card ->
+                    (card.parent as? View)?.top ?: 0
+                } ?: 0
+                mainScroll.smoothScrollTo(0, targetY)
+            }
+        }
+
         effectSpeedSlider.configure(2, 30, Color.rgb(24, 30, 48), ContextCompat.getColor(this, R.color.accent))
         effectSpeedSlider.setValue(prefs.effectSpeedTenths)
         effectSpeedText.text = "%.1fx".format(Locale.US, prefs.effectSpeedTenths / 10f)
@@ -1033,6 +1091,10 @@ class MainActivity : AppCompatActivity() {
 
         effectToggleButton.setOnClickListener {
             hapticTick(it)
+            if (!prefs.backgroundServiceEnabled) {
+                toast(getString(R.string.effects_requires_bg_toast))
+                return@setOnClickListener
+            }
             if (prefs.effectRunning) {
                 prefs.effectRunning = false
                 notifyServiceModeChanged()
@@ -1052,8 +1114,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun rebuildEffectsGrid() {
         effectsGridContainer.removeAllViews()
-        val selected = prefs.activeEffect
-        val running = prefs.effectRunning
+        val bgEnabled = prefs.backgroundServiceEnabled
+        val selected = if (bgEnabled) prefs.activeEffect else LedEffect.STATIC
+        val running = bgEnabled && prefs.effectRunning
         LedEffect.entries.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1063,10 +1126,13 @@ class MainActivity : AppCompatActivity() {
                 ).apply { bottomMargin = (8 * dp).roundToInt() }
             }
             pair.forEachIndexed { idx, effect ->
-                val isSelected = effect == selected
+                val isStatic = effect == LedEffect.STATIC
+                val isLocked = !bgEnabled && !isStatic
+                val isSelected = effect == selected && !isLocked
                 val card = MaterialCardView(this).apply {
                     radius = 18f * dp
                     cardElevation = 0f
+                    alpha = if (isLocked) 0.44f else 1f
                     setCardBackgroundColor(
                         ContextCompat.getColor(
                             this@MainActivity,
@@ -1096,7 +1162,7 @@ class MainActivity : AppCompatActivity() {
                         layoutParams = LinearLayout.LayoutParams(sz, sz)
                         background = GradientDrawable().apply {
                             shape = GradientDrawable.OVAL
-                            setColor(effect.accentHex)
+                            setColor(if (isLocked) Color.rgb(100, 110, 130) else effect.accentHex)
                         }
                     })
                     topRow.addView(TextView(this@MainActivity).apply {
@@ -1108,7 +1174,20 @@ class MainActivity : AppCompatActivity() {
                             marginStart = (8 * dp).roundToInt()
                         }
                     })
-                    if (isSelected && running && effect != LedEffect.STATIC) {
+                    if (isLocked) {
+                        topRow.addView(TextView(this@MainActivity).apply {
+                            text = getString(R.string.effect_locked_badge)
+                            textSize = 9f
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                            setTextColor(Color.parseColor("#FBBF24"))
+                            background = GradientDrawable().apply {
+                                shape = GradientDrawable.RECTANGLE
+                                cornerRadius = 99f * dp
+                                setColor(Color.parseColor("#3B2C16"))
+                            }
+                            setPadding((6 * dp).roundToInt(), (2 * dp).roundToInt(), (6 * dp).roundToInt(), (2 * dp).roundToInt())
+                        })
+                    } else if (isSelected && running && !isStatic) {
                         topRow.addView(TextView(this@MainActivity).apply {
                             text = getString(R.string.effect_active_badge)
                             textSize = 9f
@@ -1137,9 +1216,13 @@ class MainActivity : AppCompatActivity() {
                     addView(col)
                     setOnClickListener {
                         hapticTick(it)
+                        if (isLocked) {
+                            toast(getString(R.string.effects_requires_bg_toast))
+                            return@setOnClickListener
+                        }
                         prefs.activeEffect = effect
                         previewStartMs = System.currentTimeMillis()
-                        if (effect == LedEffect.STATIC) {
+                        if (isStatic) {
                             prefs.effectRunning = false
                             notifyServiceModeChanged()
                             applyCurrentColor(recordRecent = false)
@@ -1165,12 +1248,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateEffectControlsUi() {
-        val running = prefs.effectRunning && prefs.activeEffect != LedEffect.STATIC
+        val bgEnabled = prefs.backgroundServiceEnabled
+        val running = bgEnabled && prefs.effectRunning && prefs.activeEffect != LedEffect.STATIC
+        effectsBgWarningBanner.visibility = if (bgEnabled) View.GONE else View.VISIBLE
+        effectsControlCard.alpha = if (bgEnabled) 1f else 0.45f
+        effectSpeedSlider.isEnabled = bgEnabled
+        effectBrightnessSlider.isEnabled = bgEnabled
+        effectToggleButton.isEnabled = bgEnabled
+
         effectToggleButton.text = getString(if (running) R.string.effect_stop else R.string.effect_start)
-        val tintColor = if (running) ContextCompat.getColor(this, R.color.status_err)
-        else prefs.activeEffect.accentHex
+        val tintColor = when {
+            !bgEnabled -> ContextCompat.getColor(this, R.color.surface_stroke)
+            running -> ContextCompat.getColor(this, R.color.status_err)
+            else -> prefs.activeEffect.accentHex
+        }
         effectToggleButton.backgroundTintList = ColorStateList.valueOf(tintColor)
-        effectToggleButton.setTextColor(Color.WHITE)
+        effectToggleButton.setTextColor(if (bgEnabled) Color.WHITE else ContextCompat.getColor(this, R.color.text_muted))
+    }
+
+    private fun applyBackgroundServiceUiState() {
+        val bgEnabled = prefs.backgroundServiceEnabled
+        val dependentSwitches = arrayOf(autoSwitch, reconnectFlashSwitch, autoDimSwitch, lowBatAlertSwitch)
+        dependentSwitches.forEach { sw ->
+            sw.isEnabled = bgEnabled
+            sw.alpha = if (bgEnabled) 1f else 0.45f
+        }
+        rebuildEffectsGrid()
+        updateEffectControlsUi()
+        restartEffectPreviewLoop()
     }
 
     private fun restartEffectPreviewLoop() {
@@ -1182,6 +1287,7 @@ class MainActivity : AppCompatActivity() {
     // ==================== SYSTEM & SETTINGS TAB ====================
 
     private fun setupSystemTab() {
+        backgroundServiceSwitch.isChecked = prefs.backgroundServiceEnabled
         autoSwitch.isChecked = prefs.autoApply
         liveSyncSwitch.isChecked = prefs.liveSync
         reconnectFlashSwitch.isChecked = prefs.reconnectFlash
@@ -1189,24 +1295,45 @@ class MainActivity : AppCompatActivity() {
         lowBatAlertSwitch.isChecked = prefs.lowBatteryAlert
         hapticsSwitch.isChecked = prefs.hapticsEnabled
 
+        backgroundServiceSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
+            prefs.backgroundServiceEnabled = enabled
+            if (!enabled) {
+                prefs.effectRunning = false
+                prefs.activeEffect = LedEffect.STATIC
+                stopMonitorService()
+                headerStatusText.text = getString(R.string.status_bg_disabled)
+            } else {
+                if (prefs.autoApply) startMonitorService()
+            }
+            applyBackgroundServiceUiState()
+        }
+
         autoSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
             prefs.autoApply = enabled
+            if (!prefs.backgroundServiceEnabled) return@setOnCheckedChangeListener
             if (enabled) startMonitorService() else if (!prefs.effectRunning) stopMonitorService()
         }
         liveSyncSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
             prefs.liveSync = enabled
             updateLiveSyncButtonUi()
         }
         reconnectFlashSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
             prefs.reconnectFlash = enabled
         }
         autoDimSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
             prefs.autoDimLowBattery = enabled
         }
         lowBatAlertSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
             prefs.lowBatteryAlert = enabled
         }
         hapticsSwitch.setOnCheckedChangeListener { _, enabled ->
+            if (updatingUi) return@setOnCheckedChangeListener
             prefs.hapticsEnabled = enabled
             brightnessSlider.setHapticsEnabled(enabled)
             redSlider.setHapticsEnabled(enabled)
@@ -1219,7 +1346,7 @@ class MainActivity : AppCompatActivity() {
         // Hardware brightness scaling (Standard 1..128 vs Full 1..255)
         hwScaleGroup.check(if (prefs.fullHardwareRange) R.id.btnScaleFull else R.id.btnScaleStandard)
         hwScaleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
+            if (!isChecked || updatingUi) return@addOnButtonCheckedListener
             prefs.fullHardwareRange = (checkedId == R.id.btnScaleFull)
             updateReadoutOnly(current)
             if (prefs.autoApply && activeBasePath != null && !prefs.effectRunning) {
@@ -1235,7 +1362,7 @@ class MainActivity : AppCompatActivity() {
         }
         langGroup.check(langBtn)
         langGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
+            if (!isChecked || updatingUi) return@addOnButtonCheckedListener
             val target = when (checkedId) {
                 R.id.btnLangAr -> "ar"
                 R.id.btnLangEn -> "en"
@@ -1292,6 +1419,71 @@ class MainActivity : AppCompatActivity() {
             activeBasePath?.let { path ->
                 copyToClipboard("LED Path", path, getString(R.string.copied_path))
             }
+        }
+
+        resetDefaultsButton.setOnClickListener {
+            hapticTick(it)
+            showResetDefaultsDialog()
+        }
+    }
+
+    private fun showResetDefaultsDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.reset_dialog_title)
+            .setMessage(R.string.reset_dialog_msg)
+            .setPositiveButton(R.string.reset_keep_profiles) { _, _ ->
+                performResetToDefaults(clearCustomPresets = false)
+            }
+            .setNeutralButton(R.string.reset_all_btn) { _, _ ->
+                performResetToDefaults(clearCustomPresets = true)
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    private fun performResetToDefaults(clearCustomPresets: Boolean) {
+        val oldLang = prefs.language
+        prefs.resetToDefaults(clearCustomPresets = clearCustomPresets)
+        RootShell.clearLogs()
+
+        baseHue = prefs.getBaseHue()
+        baseSat = prefs.getBaseSat()
+        brightnessPct = prefs.getBrightnessPct()
+        current = prefs.getColor()
+
+        updatingUi = true
+        backgroundServiceSwitch.isChecked = prefs.backgroundServiceEnabled
+        autoSwitch.isChecked = prefs.autoApply
+        liveSyncSwitch.isChecked = prefs.liveSync
+        reconnectFlashSwitch.isChecked = prefs.reconnectFlash
+        autoDimSwitch.isChecked = prefs.autoDimLowBattery
+        lowBatAlertSwitch.isChecked = prefs.lowBatteryAlert
+        hapticsSwitch.isChecked = prefs.hapticsEnabled
+        hwScaleGroup.check(R.id.btnScaleStandard)
+        langGroup.check(R.id.btnLangAr)
+        effectSpeedSlider.setValue(prefs.effectSpeedTenths)
+        effectSpeedText.text = "%.1fx".format(Locale.US, prefs.effectSpeedTenths / 10f)
+        effectBrightnessSlider.setValue(prefs.effectBrightnessPercent)
+        effectBrightnessText.text = "${prefs.effectBrightnessPercent}%"
+        updatingUi = false
+
+        syncAllStudioControls(current, fromBrightness = false)
+        updateLiveSyncButtonUi()
+        applyBackgroundServiceUiState()
+        refreshPresetsTab()
+        refreshDiagnosticsText()
+        refreshLogView()
+
+        if (prefs.backgroundServiceEnabled && prefs.autoApply) {
+            startMonitorService(LedMonitorService.ACTION_REFRESH_MODE)
+        } else {
+            stopMonitorService()
+        }
+        applyCurrentColor(recordRecent = false)
+        toast(getString(R.string.reset_done))
+
+        if (oldLang != prefs.language) {
+            applySavedLocaleIfNeeded()
         }
     }
 
@@ -1460,7 +1652,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun notifyServiceModeChanged() {
-        if (prefs.autoApply || prefs.effectRunning) {
+        if (prefs.backgroundServiceEnabled && (prefs.autoApply || prefs.effectRunning)) {
             startMonitorService(LedMonitorService.ACTION_REFRESH_MODE)
         } else {
             stopMonitorService()

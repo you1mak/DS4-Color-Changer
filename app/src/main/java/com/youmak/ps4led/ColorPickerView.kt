@@ -56,6 +56,7 @@ class ColorPickerView @JvmOverloads constructor(
     private var sat = 1f
     private var value = 0.31f
     private var listener: ((Rgb) -> Unit)? = null
+    private var hsvListener: ((Float, Float, Float) -> Unit)? = null
 
     private var svBounds = RectF()
     private var hueBounds = RectF()
@@ -65,15 +66,26 @@ class ColorPickerView @JvmOverloads constructor(
         this.listener = listener
     }
 
+    fun setOnHsvChangedListener(listener: (Float, Float, Float) -> Unit) {
+        this.hsvListener = listener
+    }
+
+    fun setHsv(h: Float, s: Float, v: Float, notify: Boolean = false) {
+        hue = ((h % 360f) + 360f) % 360f
+        sat = s.coerceIn(0f, 1f)
+        value = v.coerceIn(0f, 1f)
+        rebuildSvShader()
+        invalidate()
+        if (notify) {
+            hsvListener?.invoke(hue, sat, value)
+            listener?.invoke(currentRgb())
+        }
+    }
+
     fun setRgb(r: Int, g: Int, b: Int, notify: Boolean = false) {
         val hsv = FloatArray(3)
         Color.RGBToHSV(r.coerceIn(1, 255), g.coerceIn(1, 255), b.coerceIn(1, 255), hsv)
-        hue = hsv[0].coerceIn(0f, 360f)
-        sat = hsv[1].coerceIn(0f, 1f)
-        value = hsv[2].coerceIn(0f, 1f)
-        rebuildSvShader()
-        invalidate()
-        if (notify) listener?.invoke(currentRgb())
+        setHsv(hsv[0], hsv[1], hsv[2], notify)
     }
 
     fun currentRgb(): Rgb = Rgb.fromHsv(hue, sat, value, minVal = 1)
@@ -221,6 +233,7 @@ class ColorPickerView @JvmOverloads constructor(
             TouchControl.NONE -> return
         }
         invalidate()
+        hsvListener?.invoke(hue, sat, value)
         listener?.invoke(currentRgb())
     }
 }

@@ -145,5 +145,19 @@
     <string name="export_ok">Profiles JSON copied to clipboard</string>
     <string name="import_ok">Imported %1$d profiles</string>
     <string name="import_empty">No valid profiles found in clipboard</string>
+    <string name="setting_bg_service">Background Service</string>
+    <string name="setting_bg_service_desc">Master switch required for dynamic lighting effects, auto-apply on reconnect, and battery alerts. Static controls always work.</string>
+    <string name="status_bg_disabled">Background service paused</string>
+    <string name="effects_bg_required_title">Background Service is Off</string>
+    <string name="effects_bg_required_desc">Dynamic effects require the background service to run continuously. Static color mode remains available.</string>
+    <string name="effects_open_settings">Enable in Settings</string>
+    <string name="effect_locked_badge">BG OFF</string>
+    <string name="effects_requires_bg_toast">Enable Background Service in Settings to use dynamic effects</string>
+    <string name="reset_defaults_btn">Reset to Default</string>
+    <string name="reset_dialog_title">Reset to Default?</string>
+    <string name="reset_dialog_msg">Restores default color, brightness, effect settings, and all automation options.</string>
+    <string name="reset_keep_profiles">Reset Settings Only</string>
+    <string name="reset_all_btn">Reset All (+ Profiles)</string>
+    <string name="reset_done">Restored default settings</string>
     <string name="about_line">DS4 LED Studio v%1$s • Optimized with R8</string>
 </resources>

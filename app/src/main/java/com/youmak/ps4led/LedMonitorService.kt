@@ -67,7 +67,10 @@ class LedMonitorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP_SERVICE -> {
+                prefs.backgroundServiceEnabled = false
                 prefs.effectRunning = false
+                stopEffectLoop()
+                sendStatus(getString(R.string.status_bg_disabled), lastBase != null, lastBase, lastBattery)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -94,6 +97,12 @@ class LedMonitorService : Service() {
                 }
             }
             ACTION_REFRESH_MODE -> {
+                if (!prefs.backgroundServiceEnabled) {
+                    prefs.effectRunning = false
+                    stopEffectLoop()
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 effectStartMs = System.currentTimeMillis()
                 syncEffectLoopState()
                 if (!prefs.effectRunning && lastBase != null) {
@@ -103,6 +112,12 @@ class LedMonitorService : Service() {
                 }
             }
             else -> {
+                if (!prefs.backgroundServiceEnabled) {
+                    prefs.effectRunning = false
+                    stopEffectLoop()
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 syncEffectLoopState()
             }
         }
@@ -110,13 +125,17 @@ class LedMonitorService : Service() {
     }
 
     private fun startLoops() {
+        if (!prefs.backgroundServiceEnabled) {
+            stopSelf()
+            return
+        }
         monitorFuture?.cancel(false)
         monitorFuture = executor.scheduleWithFixedDelay(::pollController, 0, POLL_INTERVAL_MS, TimeUnit.MILLISECONDS)
         syncEffectLoopState()
     }
 
     private fun syncEffectLoopState() {
-        val shouldRun = prefs.effectRunning && prefs.activeEffect != LedEffect.STATIC
+        val shouldRun = prefs.backgroundServiceEnabled && prefs.effectRunning && prefs.activeEffect != LedEffect.STATIC
         if (shouldRun) {
             if (effectFuture == null || effectFuture?.isCancelled == true) {
                 effectStartMs = System.currentTimeMillis()
@@ -143,6 +162,11 @@ class LedMonitorService : Service() {
 
     private fun pollController() {
         try {
+            if (!prefs.backgroundServiceEnabled) {
+                stopEffectLoop()
+                stopSelf()
+                return
+            }
             val base = RootShell.findPs4Led(prefs.selectedBasePath)
             val battery = if (base != null) RootShell.findSonyControllerBattery() else null
             lastBattery = battery
@@ -226,7 +250,7 @@ class LedMonitorService : Service() {
 
     private fun tickEffect() {
         val base = lastBase ?: return
-        if (!prefs.effectRunning) {
+        if (!prefs.backgroundServiceEnabled || !prefs.effectRunning) {
             stopEffectLoop()
             return
         }

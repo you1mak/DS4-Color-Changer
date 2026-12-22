@@ -145,5 +145,19 @@
     <string name="export_ok">تم نسخ بيانات الألوان إلى الحافظة</string>
     <string name="import_ok">تم استيراد %1$d لون</string>
     <string name="import_empty">لا توجد بيانات ألوان صالحة في الحافظة</string>
+    <string name="setting_bg_service">خدمة الخلفية (Background)</string>
+    <string name="setting_bg_service_desc">المفتاح الرئيسي لتشغيل المؤثرات المتغيرة باستمرار والتطبيق التلقائي وتنبيهات البطارية. الأوضاع الثابتة (Static) تعمل دائماً.</string>
+    <string name="status_bg_disabled">خدمة الخلفية متوقفة</string>
+    <string name="effects_bg_required_title">خدمة الخلفية متوقفة</string>
+    <string name="effects_bg_required_desc">الأوضاع المتغيرة باستمرار غير متاحة حتى تشغّل خدمة الخلفية من الإعدادات. الوضع الثابت (Static) يعمل بشكل طبيعي.</string>
+    <string name="effects_open_settings">تفعيل من الإعدادات</string>
+    <string name="effect_locked_badge">مغلق</string>
+    <string name="effects_requires_bg_toast">فعّل خدمة الخلفية من الإعدادات لتشغيل المؤثرات المتغيرة</string>
+    <string name="reset_defaults_btn">إعادة ضبط المصنع (Reset to Default)</string>
+    <string name="reset_dialog_title">إعادة ضبط الإعدادات الافتراضية؟</string>
+    <string name="reset_dialog_msg">سيتم إرجاع اللون والسطوع وإعدادات المؤثرات وجميع خيارات الأتمتة إلى الوضع الافتراضي.</string>
+    <string name="reset_keep_profiles">إعدادات فقط</string>
+    <string name="reset_all_btn">الكل (مع حذف المحفوظات)</string>
+    <string name="reset_done">تمت إعادة ضبط الإعدادات الافتراضية</string>
     <string name="about_line">DS4 LED Studio v%1$s • مضغوط بـ R8</string>
 </resources>

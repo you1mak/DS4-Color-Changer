@@ -53,9 +53,20 @@ class ColorWheelView @JvmOverloads constructor(
     private var value = 1f
     private var active = false
     private var listener: ((Rgb) -> Unit)? = null
+    private var hsvListener: ((Float, Float) -> Unit)? = null
 
     fun setOnColorChangedListener(listener: (Rgb) -> Unit) {
         this.listener = listener
+    }
+
+    fun setOnHsvChangedListener(listener: (Float, Float) -> Unit) {
+        this.hsvListener = listener
+    }
+
+    fun setHsv(h: Float, s: Float) {
+        hue = ((h % 360f) + 360f) % 360f
+        sat = s.coerceIn(0f, 1f)
+        invalidate()
     }
 
     fun setRgb(r: Int, g: Int, b: Int) {
@@ -150,6 +161,7 @@ class ColorWheelView @JvmOverloads constructor(
         val angle = -Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
         hue = ((angle % 360f) + 360f) % 360f
         invalidate()
+        hsvListener?.invoke(hue, sat)
         listener?.invoke(currentRgb())
     }
 }

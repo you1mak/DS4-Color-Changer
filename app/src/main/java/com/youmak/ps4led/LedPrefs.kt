@@ -16,6 +16,7 @@ class LedPrefs(context: Context) {
         const val KEY_AUTO = "auto"
 
         const val KEY_BRIGHTNESS_FULL_RANGE = "hw_full_range"
+        const val KEY_BG_SERVICE = "background_service_enabled"
         const val KEY_LIVE_SYNC = "live_sync"
         const val KEY_ACTIVE_EFFECT = "active_effect"
         const val KEY_EFFECT_RUNNING = "effect_running"
@@ -29,15 +30,20 @@ class LedPrefs(context: Context) {
         const val KEY_SELECTED_BASE = "selected_base_path"
         const val KEY_CUSTOM_PRESETS = "custom_presets_json"
         const val KEY_RECENT_COLORS = "recent_colors_json"
+        const val KEY_BASE_HUE = "base_hue"
+        const val KEY_BASE_SAT = "base_sat"
+        const val KEY_BRIGHTNESS_PCT = "brightness_pct"
+
+        val DEFAULT_COLOR = Rgb(1, 1, 80)
     }
 
     val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun getColor(): Rgb = Rgb(
-        prefs.getInt(KEY_R, 1).coerceIn(1, 255),
-        prefs.getInt(KEY_G, 1).coerceIn(1, 255),
-        prefs.getInt(KEY_B, 80).coerceIn(1, 255)
+        prefs.getInt(KEY_R, DEFAULT_COLOR.r).coerceIn(1, 255),
+        prefs.getInt(KEY_G, DEFAULT_COLOR.g).coerceIn(1, 255),
+        prefs.getInt(KEY_B, DEFAULT_COLOR.b).coerceIn(1, 255)
     )
 
     fun setColor(rgb: Rgb) {
@@ -48,6 +54,46 @@ class LedPrefs(context: Context) {
             putInt(KEY_B, safe.b)
         }
     }
+
+    fun getBaseHue(): Float {
+        return if (prefs.contains(KEY_BASE_HUE)) {
+            prefs.getFloat(KEY_BASE_HUE, 240f).coerceIn(0f, 360f)
+        } else {
+            getColor().toHsv()[0]
+        }
+    }
+
+    fun getBaseSat(): Float {
+        return if (prefs.contains(KEY_BASE_SAT)) {
+            prefs.getFloat(KEY_BASE_SAT, 1f).coerceIn(0f, 1f)
+        } else {
+            getColor().toHsv()[1]
+        }
+    }
+
+    fun getBrightnessPct(): Int {
+        return if (prefs.contains(KEY_BRIGHTNESS_PCT)) {
+            prefs.getInt(KEY_BRIGHTNESS_PCT, 31).coerceIn(1, 100)
+        } else {
+            (getColor().toHsv()[2] * 100f).toInt().coerceIn(1, 100)
+        }
+    }
+
+    fun setExactHsv(hue: Float, sat: Float, brightnessPct: Int, rgb: Rgb) {
+        val safe = rgb.clamped(1)
+        prefs.edit {
+            putFloat(KEY_BASE_HUE, ((hue % 360f) + 360f) % 360f)
+            putFloat(KEY_BASE_SAT, sat.coerceIn(0f, 1f))
+            putInt(KEY_BRIGHTNESS_PCT, brightnessPct.coerceIn(1, 100))
+            putInt(KEY_R, safe.r)
+            putInt(KEY_G, safe.g)
+            putInt(KEY_B, safe.b)
+        }
+    }
+
+    var backgroundServiceEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BG_SERVICE, true)
+        set(value) = prefs.edit { putBoolean(KEY_BG_SERVICE, value) }
 
     var autoApply: Boolean
         get() = prefs.getBoolean(KEY_AUTO, true)
@@ -105,6 +151,36 @@ class LedPrefs(context: Context) {
             if (value.isNullOrBlank()) remove(KEY_SELECTED_BASE)
             else putString(KEY_SELECTED_BASE, value)
         }
+
+    fun resetToDefaults(clearCustomPresets: Boolean = false) {
+        val defaultHsv = DEFAULT_COLOR.toHsv()
+        prefs.edit {
+            putInt(KEY_R, DEFAULT_COLOR.r)
+            putInt(KEY_G, DEFAULT_COLOR.g)
+            putInt(KEY_B, DEFAULT_COLOR.b)
+            putFloat(KEY_BASE_HUE, defaultHsv[0])
+            putFloat(KEY_BASE_SAT, defaultHsv[1])
+            putInt(KEY_BRIGHTNESS_PCT, (defaultHsv[2] * 100f).toInt().coerceIn(1, 100))
+            putBoolean(KEY_BG_SERVICE, true)
+            putBoolean(KEY_AUTO, true)
+            putBoolean(KEY_BRIGHTNESS_FULL_RANGE, false)
+            putBoolean(KEY_LIVE_SYNC, false)
+            putString(KEY_ACTIVE_EFFECT, LedEffect.STATIC.id)
+            putBoolean(KEY_EFFECT_RUNNING, false)
+            putInt(KEY_EFFECT_SPEED, 10)
+            putInt(KEY_EFFECT_BRIGHTNESS, 100)
+            putBoolean(KEY_AUTO_DIM_LOW_BAT, false)
+            putBoolean(KEY_LOW_BAT_ALERT, false)
+            putBoolean(KEY_RECONNECT_FLASH, true)
+            putBoolean(KEY_HAPTICS, true)
+            putString(KEY_LANGUAGE, "ar")
+            remove(KEY_SELECTED_BASE)
+            remove(KEY_RECENT_COLORS)
+            if (clearCustomPresets) {
+                remove(KEY_CUSTOM_PRESETS)
+            }
+        }
+    }
 
     fun getCustomPresets(): List<LedPreset> {
         val raw = prefs.getString(KEY_CUSTOM_PRESETS, null) ?: return emptyList()

@@ -10,6 +10,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
         val prefs = LedPrefs(context)
+        if (!prefs.backgroundServiceEnabled) return
         if (!prefs.autoApply && !prefs.effectRunning) return
         val serviceIntent = Intent(context, LedMonitorService::class.java)
         try {
