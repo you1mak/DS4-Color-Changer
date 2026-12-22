@@ -6,3 +6,5 @@ build/
 *.iml
 .externalNativeBuild/
 .cxx/
+
+.kotlin/
