@@ -1,4 +1,7 @@
 <resources>
     <color name="black">#000000</color>
-    <color name="surface">#151719</color>
+    <color name="surface">#12131A</color>
+    <color name="accent">#5B8CFF</color>
+    <color name="accent_container">#1F2A4A</color>
+    <color name="on_accent">#FFFFFF</color>
 </resources>
