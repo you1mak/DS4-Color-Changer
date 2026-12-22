@@ -16,8 +16,8 @@ import android.text.InputFilter
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
-import android.widget.Switch
 import android.widget.TextView
+import com.google.android.material.materialswitch.MaterialSwitch
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var statusText: TextView
     private lateinit var detailsText: TextView
     private lateinit var batteryText: TextView
-    private lateinit var autoSwitch: Switch
+    private lateinit var autoSwitch: MaterialSwitch
     private lateinit var redInput: EditText
     private lateinit var greenInput: EditText
     private lateinit var blueInput: EditText
