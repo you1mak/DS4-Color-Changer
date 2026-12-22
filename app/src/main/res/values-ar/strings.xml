@@ -1,0 +1,149 @@
+<resources>
+    <string name="app_name">DS4 LED Studio</string>
+    <string name="app_subtitle">تحكم احترافي بإضاءة يد DualShock 4</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">الاستوديو</string>
+    <string name="nav_presets">الألوان</string>
+    <string name="nav_effects">المؤثرات</string>
+    <string name="nav_system">النظام</string>
+
+    <!-- Status -->
+    <string name="status_scanning">جارٍ فحص اليد…</string>
+    <string name="status_no_root">لا يوجد Root</string>
+    <string name="status_root_only">Root متاح • بانتظار اليد</string>
+    <string name="status_connected">متصلة</string>
+    <string name="status_connected_suffix">متصلة (%1$s)</string>
+    <string name="status_disconnected">اليد غير متصلة</string>
+    <string name="status_not_found">لم يتم العثور على يد PS4</string>
+    <string name="status_applying">جارٍ تطبيق اللون…</string>
+    <string name="status_applied">تم تطبيق اللون بنجاح</string>
+    <string name="status_auto_applied">تطبيق تلقائي (%1$s)</string>
+    <string name="status_apply_failed">فشل تطبيق اللون</string>
+    <string name="status_led_dimmed">تم ضبط الإضاءة للحد الأدنى</string>
+    <string name="status_testing_flash">جارٍ اختبار الوميض…</string>
+    <string name="status_flash_done">اكتمل اختبار الوميض</string>
+    <string name="battery_label">البطارية</string>
+    <string name="battery_unknown">--%</string>
+    <string name="driver_bt">بلوتوث HID</string>
+    <string name="driver_usb">USB HID</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_desc">مراقبة اتصال يد DualShock 4 وتطبيق الألوان والمؤثرات تلقائيًا</string>
+    <string name="notif_waiting">في انتظار يد DualShock 4…</string>
+    <string name="notif_effect_running">مؤثر نشط: %1$s</string>
+    <string name="action_apply_short">تطبيق</string>
+    <string name="action_dim_short">خافت</string>
+    <string name="action_stop_short">إيقاف</string>
+
+    <!-- Studio Tab -->
+    <string name="mode_hsv">لوحة HSV</string>
+    <string name="mode_wheel">عجلة ألوان</string>
+    <string name="mode_rgb">RGB و HEX</string>
+    <string name="brightness_title">السطوع</string>
+    <string name="hw_output_label">خرج اليد</string>
+    <string name="apply_now">تطبيق على اليد الآن</string>
+    <string name="dim_min">خافت جداً</string>
+    <string name="live_sync">معاينة حية</string>
+    <string name="copied_hex">تم نسخ %1$s</string>
+    <string name="copied_path">تم نسخ مسار اليد</string>
+    <string name="invalid_hex">كود HEX غير صحيح (مثال: #4F8EFF)</string>
+    <string name="hex_hint">#RRGGBB</string>
+    <string name="apply_hex">ضبط</string>
+    <string name="save_profile_short">حفظ</string>
+    <string name="tap_to_copy">اضغط للنسخ</string>
+
+    <!-- Presets Tab -->
+    <string name="recent_colors">الألوان الأخيرة</string>
+    <string name="harmony_title">تناسق الألوان</string>
+    <string name="harmony_comp">مكمل</string>
+    <string name="harmony_analog">متناغم</string>
+    <string name="harmony_triad">ثلاثي</string>
+    <string name="harmony_shades">تدرجات</string>
+    <string name="custom_profiles">ملفاتي المحفوظة</string>
+    <string name="save_current">+ حفظ اللون الحالي</string>
+    <string name="no_custom_profiles">لا توجد ألوان محفوظة بعد. اضغط \"+ حفظ اللون الحالي\" لإضافة ألوانك المفضلة.</string>
+    <string name="cat_playstation">كلاسيكيات PlayStation</string>
+    <string name="cat_neon">نيون وسايبربانك</string>
+    <string name="cat_ambient">هادئ ومريح</string>
+    <string name="preset_saved">تم حفظ \"%1$s\"</string>
+    <string name="preset_deleted">تم حذف الملف</string>
+    <string name="dialog_save_title">حفظ لون مخصص</string>
+    <string name="dialog_rename_title">إعادة تسمية اللون</string>
+    <string name="dialog_name_hint">اسم اللون</string>
+    <string name="dialog_save">حفظ</string>
+    <string name="dialog_cancel">إلغاء</string>
+    <string name="dialog_delete">حذف</string>
+    <string name="dialog_rename">تعديل الاسم</string>
+    <string name="dialog_apply">تطبيق</string>
+
+    <!-- Effects Tab -->
+    <string name="effects_title">المؤثرات الضوئية</string>
+    <string name="effects_subtitle">تعمل بسلاسة في الخلفية عبر خدمة المراقبة</string>
+    <string name="effect_speed">سرعة الحركة</string>
+    <string name="effect_intensity">شدة الإضاءة</string>
+    <string name="effect_start">تشغيل المؤثر</string>
+    <string name="effect_stop">إيقاف المؤثر</string>
+    <string name="effect_active_badge">نشط</string>
+    <string name="effect_static">ثابت</string>
+    <string name="effect_static_desc">لون ثابت بدون حركة</string>
+    <string name="effect_breathing">تنفس</string>
+    <string name="effect_breathing_desc">نبض هادئ وناعم للون المحدد</string>
+    <string name="effect_rainbow">قوس قزح</string>
+    <string name="effect_rainbow_desc">دوران سلس لجميع ألوان الطيف</string>
+    <string name="effect_police">سارينة شرطة</string>
+    <string name="effect_police_desc">وميض مزدوج متبادل أحمر وأزرق</string>
+    <string name="effect_fire">نار وشمعة</string>
+    <string name="effect_fire_desc">وميض دافئ يحاكي لهب النار</string>
+    <string name="effect_ocean">أمواج البحر</string>
+    <string name="effect_ocean_desc">تموج هادئ بين الأزرق والسماوي</string>
+    <string name="effect_cyberpunk">سايبربانك</string>
+    <string name="effect_cyberpunk_desc">انتقال نيون ماجنتا وبنفسجي وسماوي</string>
+    <string name="effect_strobe">وميض سريع</string>
+    <string name="effect_strobe_desc">نبضات إضاءة سريعة وإيقاعية</string>
+    <string name="effect_battery">مؤشر البطارية</string>
+    <string name="effect_battery_desc">يتغير اللون تلقائياً حسب الشحن</string>
+
+    <!-- System & Settings Tab -->
+    <string name="diag_title">تشخيص اليد والاتصال</string>
+    <string name="scan_btn">فحص اليد</string>
+    <string name="test_flash_btn">اختبار وميض</string>
+    <string name="read_sysfs_btn">قراءة العتاد</string>
+    <string name="clear_log_btn">مسح السجل</string>
+    <string name="root_label">صلاحية Root</string>
+    <string name="root_ok">متاحة (su)</string>
+    <string name="root_missing">غير متاحة</string>
+    <string name="path_label">مسار LED النشط</string>
+    <string name="select_controller">اختر اليد</string>
+    <string name="sysfs_values">قراءة sysfs الحالية</string>
+    <string name="log_title">سجل الأوامر</string>
+    <string name="log_empty">لم يتم تنفيذ أوامر بعد.</string>
+    <string name="automation_title">الأتمتة والطاقة</string>
+    <string name="setting_auto_apply">تطبيق تلقائي عند إعادة الاتصال</string>
+    <string name="setting_auto_apply_desc">يراقب اليد في الخلفية ويعيد التشغيل بعد إعادة تشغيل الهاتف</string>
+    <string name="setting_live_sync">معاينة حية أثناء الاختيار</string>
+    <string name="setting_live_sync_desc">يرسل تغييرات اللون مباشرة لليد عند التحريك</string>
+    <string name="setting_reconnect_flash">وميض تأكيد الاتصال</string>
+    <string name="setting_reconnect_flash_desc">وميض قصير يؤكد إعادة تطبيق اللون تلقائياً</string>
+    <string name="setting_auto_dim">تخفيت تلقائي عند انخفاض البطارية</string>
+    <string name="setting_auto_dim_desc">تحديد السطوع إلى 30% عندما تكون البطارية ≤ 20%</string>
+    <string name="setting_low_bat_alert">تنبيه البطارية المنخفضة</string>
+    <string name="setting_low_bat_alert_desc">وميض أحمر سريع كل 45 ثانية عندما تكون البطارية ≤ 15%</string>
+    <string name="setting_hw_scale">مقياس سطوع العتاد</string>
+    <string name="scale_standard">قياسي (1–128)</string>
+    <string name="scale_full">كامل (1–255)</string>
+    <string name="setting_hw_scale_desc">القياسي يطابق التطبيق الأصلي. الكامل يفتح أقصى سطوع للعتاد.</string>
+    <string name="prefs_title">تفضيلات التطبيق</string>
+    <string name="setting_haptics">الاهتزاز اللمسي</string>
+    <string name="setting_language">اللغة</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_en">English</string>
+    <string name="lang_system">النظام</string>
+    <string name="backup_title">نسخ الألوان الاحتياطي</string>
+    <string name="export_profiles">تصدير JSON</string>
+    <string name="import_profiles">استيراد JSON</string>
+    <string name="export_ok">تم نسخ بيانات الألوان إلى الحافظة</string>
+    <string name="import_ok">تم استيراد %1$d لون</string>
+    <string name="import_empty">لا توجد بيانات ألوان صالحة في الحافظة</string>
+    <string name="about_line">DS4 LED Studio v%1$s • مضغوط بـ R8</string>
+</resources>

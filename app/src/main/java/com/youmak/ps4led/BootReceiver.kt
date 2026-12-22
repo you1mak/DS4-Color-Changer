@@ -9,8 +9,8 @@ import androidx.core.content.ContextCompat
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
-        val prefs = context.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(MainActivity.KEY_AUTO, false)) return
+        val prefs = LedPrefs(context)
+        if (!prefs.autoApply && !prefs.effectRunning) return
         val serviceIntent = Intent(context, LedMonitorService::class.java)
         try {
             if (Build.VERSION.SDK_INT >= 26) {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_studio"
+        android:icon="@drawable/ic_nav_studio"
+        android:title="@string/nav_studio" />
+    <item
+        android:id="@+id/nav_presets"
+        android:icon="@drawable/ic_nav_presets"
+        android:title="@string/nav_presets" />
+    <item
+        android:id="@+id/nav_effects"
+        android:icon="@drawable/ic_nav_effects"
+        android:title="@string/nav_effects" />
+    <item
+        android:id="@+id/nav_system"
+        android:icon="@drawable/ic_nav_system"
+        android:title="@string/nav_system" />
+</menu>

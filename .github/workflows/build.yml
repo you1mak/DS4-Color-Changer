@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Release APK
 
 on:
   workflow_dispatch:
@@ -33,14 +33,33 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Decode optional release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
 
-      - name: Upload APK
+      - name: Build R8-shrunk Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Report APK size
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          SIZE=$(du -h "$APK" | cut -f1)
+          echo "Release APK size: $SIZE"
+          echo "### Release APK Built" >> "$GITHUB_STEP_SUMMARY"
+          echo "- File: \`$APK\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Size (R8 shrunk): **$SIZE**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: PS4-LED-Controller-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-
-
-
+          name: DS4-LED-Studio-release
+          path: app/build/outputs/apk/release/app-release.apk

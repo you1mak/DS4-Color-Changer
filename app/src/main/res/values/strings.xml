@@ -1,3 +1,149 @@
 <resources>
-    <string name="app_name">PS4 LED Controller</string>
+    <string name="app_name">DS4 LED Studio</string>
+    <string name="app_subtitle">DualShock 4 Lightbar Control</string>
+
+    <!-- Navigation -->
+    <string name="nav_studio">Studio</string>
+    <string name="nav_presets">Presets</string>
+    <string name="nav_effects">Effects</string>
+    <string name="nav_system">System</string>
+
+    <!-- Status -->
+    <string name="status_scanning">Scanning controller…</string>
+    <string name="status_no_root">No Root Access</string>
+    <string name="status_root_only">Root Ready • Waiting</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_connected_suffix">Connected (%1$s)</string>
+    <string name="status_disconnected">Controller Disconnected</string>
+    <string name="status_not_found">DS4 Controller Not Found</string>
+    <string name="status_applying">Applying color…</string>
+    <string name="status_applied">Applied to controller</string>
+    <string name="status_auto_applied">Auto-applied (%1$s)</string>
+    <string name="status_apply_failed">Failed to apply color</string>
+    <string name="status_led_dimmed">LED set to minimum</string>
+    <string name="status_testing_flash">Testing LED flash…</string>
+    <string name="status_flash_done">Flash test complete</string>
+    <string name="battery_label">Battery</string>
+    <string name="battery_unknown">--%</string>
+    <string name="driver_bt">Bluetooth HID</string>
+    <string name="driver_usb">USB HID</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_desc">Monitors DualShock 4 connection and applies LED colors or effects automatically</string>
+    <string name="notif_waiting">Waiting for DualShock 4…</string>
+    <string name="notif_effect_running">Effect running: %1$s</string>
+    <string name="action_apply_short">Apply</string>
+    <string name="action_dim_short">Dim</string>
+    <string name="action_stop_short">Stop</string>
+
+    <!-- Studio Tab -->
+    <string name="mode_hsv">HSV Pad</string>
+    <string name="mode_wheel">Wheel</string>
+    <string name="mode_rgb">RGB &amp; HEX</string>
+    <string name="brightness_title">Brightness</string>
+    <string name="hw_output_label">HW Output</string>
+    <string name="apply_now">Apply to Controller</string>
+    <string name="dim_min">Min Dim</string>
+    <string name="live_sync">Live Sync</string>
+    <string name="copied_hex">Copied %1$s</string>
+    <string name="copied_path">Copied controller path</string>
+    <string name="invalid_hex">Invalid HEX color (use #RRGGBB)</string>
+    <string name="hex_hint">#RRGGBB</string>
+    <string name="apply_hex">Set</string>
+    <string name="save_profile_short">Save</string>
+    <string name="tap_to_copy">Tap to copy</string>
+
+    <!-- Presets Tab -->
+    <string name="recent_colors">Recent Colors</string>
+    <string name="harmony_title">Color Harmonies</string>
+    <string name="harmony_comp">Complementary</string>
+    <string name="harmony_analog">Analogous</string>
+    <string name="harmony_triad">Triadic</string>
+    <string name="harmony_shades">Shades</string>
+    <string name="custom_profiles">My Profiles</string>
+    <string name="save_current">+ Save Current</string>
+    <string name="no_custom_profiles">No saved profiles yet. Tap \"+ Save Current\" to bookmark your favorite LED color.</string>
+    <string name="cat_playstation">PlayStation Classics</string>
+    <string name="cat_neon">Neon &amp; Cyberpunk</string>
+    <string name="cat_ambient">Calm &amp; Ambient</string>
+    <string name="preset_saved">Saved \"%1$s\"</string>
+    <string name="preset_deleted">Deleted profile</string>
+    <string name="dialog_save_title">Save Color Profile</string>
+    <string name="dialog_rename_title">Rename Profile</string>
+    <string name="dialog_name_hint">Profile name</string>
+    <string name="dialog_save">Save</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_delete">Delete</string>
+    <string name="dialog_rename">Rename</string>
+    <string name="dialog_apply">Apply</string>
+
+    <!-- Effects Tab -->
+    <string name="effects_title">Dynamic Lighting</string>
+    <string name="effects_subtitle">Powered by background service for smooth hardware animations</string>
+    <string name="effect_speed">Animation Speed</string>
+    <string name="effect_intensity">Max Brightness</string>
+    <string name="effect_start">Start Effect</string>
+    <string name="effect_stop">Stop Effect</string>
+    <string name="effect_active_badge">ACTIVE</string>
+    <string name="effect_static">Static</string>
+    <string name="effect_static_desc">Solid fixed color</string>
+    <string name="effect_breathing">Breathing</string>
+    <string name="effect_breathing_desc">Gentle sine-wave glow pulse</string>
+    <string name="effect_rainbow">Rainbow</string>
+    <string name="effect_rainbow_desc">Full 360° spectrum cycle</string>
+    <string name="effect_police">Siren</string>
+    <string name="effect_police_desc">Alternating red &amp; blue double-flash</string>
+    <string name="effect_fire">Ember Fire</string>
+    <string name="effect_fire_desc">Warm organic candlelight flicker</string>
+    <string name="effect_ocean">Ocean Wave</string>
+    <string name="effect_ocean_desc">Deep sapphire &amp; cyan tide flow</string>
+    <string name="effect_cyberpunk">Cyberpunk</string>
+    <string name="effect_cyberpunk_desc">Neon magenta, violet &amp; cyan loop</string>
+    <string name="effect_strobe">Strobe</string>
+    <string name="effect_strobe_desc">Fast rhythmic flash pulse</string>
+    <string name="effect_battery">Battery Sync</string>
+    <string name="effect_battery_desc">Color reflects live charge level</string>
+
+    <!-- System & Settings Tab -->
+    <string name="diag_title">Controller Diagnostics</string>
+    <string name="scan_btn">Scan Devices</string>
+    <string name="test_flash_btn">Test Flash</string>
+    <string name="read_sysfs_btn">Read Hardware</string>
+    <string name="clear_log_btn">Clear Log</string>
+    <string name="root_label">Root Access</string>
+    <string name="root_ok">Granted (su)</string>
+    <string name="root_missing">Unavailable</string>
+    <string name="path_label">Active LED Path</string>
+    <string name="select_controller">Select Controller</string>
+    <string name="sysfs_values">Live Sysfs Reading</string>
+    <string name="log_title">Command Log</string>
+    <string name="log_empty">No commands executed yet.</string>
+    <string name="automation_title">Automation &amp; Power</string>
+    <string name="setting_auto_apply">Auto-apply on reconnect</string>
+    <string name="setting_auto_apply_desc">Keeps background monitor running and reapplies after boot</string>
+    <string name="setting_live_sync">Live drag sync</string>
+    <string name="setting_live_sync_desc">Stream color changes to controller while picking</string>
+    <string name="setting_reconnect_flash">Reconnect flash cue</string>
+    <string name="setting_reconnect_flash_desc">Brief blink confirms color was auto-applied</string>
+    <string name="setting_auto_dim">Auto-dim on low battery</string>
+    <string name="setting_auto_dim_desc">Cap LED brightness to 30% when battery ≤ 20%</string>
+    <string name="setting_low_bat_alert">Low battery warning pulse</string>
+    <string name="setting_low_bat_alert_desc">Pulse red briefly every 45s when battery ≤ 15%</string>
+    <string name="setting_hw_scale">Hardware Brightness Scale</string>
+    <string name="scale_standard">Standard (1–128)</string>
+    <string name="scale_full">Full Range (1–255)</string>
+    <string name="setting_hw_scale_desc">Standard matches original app scaling. Full unlocks maximum sysfs intensity.</string>
+    <string name="prefs_title">App Preferences</string>
+    <string name="setting_haptics">Haptic feedback</string>
+    <string name="setting_language">Language</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_en">English</string>
+    <string name="lang_system">System</string>
+    <string name="backup_title">Profiles Backup</string>
+    <string name="export_profiles">Export JSON</string>
+    <string name="import_profiles">Import JSON</string>
+    <string name="export_ok">Profiles JSON copied to clipboard</string>
+    <string name="import_ok">Imported %1$d profiles</string>
+    <string name="import_empty">No valid profiles found in clipboard</string>
+    <string name="about_line">DS4 LED Studio v%1$s • Optimized with R8</string>
 </resources>
